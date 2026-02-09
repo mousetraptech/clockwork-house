@@ -218,6 +218,12 @@
     color: var(--text);
   }
 
+  #controls button .shortcut-key {
+    color: var(--accent-dim);
+    margin-left: 0.3rem;
+    font-size: 0.6rem;
+  }
+
   #path-display {
     color: var(--text-dim);
     opacity: 0.6;
@@ -317,6 +323,78 @@
 
   #map-box > button { margin-top: 1.5rem; }
 
+  /* --- Intro --- */
+  #intro-overlay {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+    opacity: 1;
+    transition: opacity 0.8s ease;
+  }
+
+  #intro-overlay.fade-out { opacity: 0; pointer-events: none; }
+
+  #intro-box {
+    max-width: 520px;
+    width: 90%;
+    text-align: center;
+  }
+
+  #intro-box h2 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--text-bright);
+    letter-spacing: 0.1em;
+    margin-bottom: 1.5rem;
+  }
+
+  #intro-box p {
+    margin-bottom: 1.2em;
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  #intro-box .intro-keys {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    line-height: 2;
+    letter-spacing: 0.03em;
+  }
+
+  #intro-box .intro-keys kbd {
+    display: inline-block;
+    border: 1px solid var(--border-light);
+    padding: 0.15rem 0.45rem;
+    margin: 0 0.15rem;
+    font-family: inherit;
+    font-size: inherit;
+    color: var(--accent);
+  }
+
+  #intro-box button {
+    background: none;
+    border: 1px solid var(--accent-dim);
+    color: var(--text-bright);
+    font-family: 'Crimson Text', Georgia, serif;
+    font-size: 1.1rem;
+    padding: 0.7rem 2.5rem;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s ease;
+  }
+
+  #intro-box button:hover {
+    border-color: var(--accent);
+    color: var(--gold);
+  }
+
   /* --- Victory --- */
   .victory-glow #room-title { color: var(--gold); }
 
@@ -355,12 +433,28 @@
 
   <div id="controls">
     <div class="ctrl-buttons">
-      <button onclick="showHint()">hint</button>
-      <button onclick="showMap()">map</button>
-      <button onclick="goBack()">back</button>
+      <button onclick="showHint()">hint<span class="shortcut-key">H</span></button>
+      <button onclick="showMap()">map<span class="shortcut-key">M</span></button>
+      <button onclick="goBack()">back<span class="shortcut-key">B</span></button>
       <button onclick="restartGame()">restart</button>
     </div>
     <div id="path-display"></div>
+  </div>
+</div>
+
+<div id="intro-overlay">
+  <div id="intro-box">
+    <h2>The Clockwork House</h2>
+    <p>The door closed behind you. It will not open again&mdash;not from this side.</p>
+    <p>This house has twenty-five rooms. Most will lead you in circles. But there is a way through&mdash;a true path, hidden in the house's own clues. Clocks, numbers, maps, music: the house tells you where to go, if you pay attention.</p>
+    <p><em>Find the way out.</em></p>
+    <div class="intro-keys">
+      <kbd>1</kbd>&ndash;<kbd>9</kbd> choose a passage &nbsp;&middot;&nbsp;
+      <kbd>H</kbd> hint &nbsp;&middot;&nbsp;
+      <kbd>M</kbd> map &nbsp;&middot;&nbsp;
+      <kbd>B</kbd> back
+    </div>
+    <button onclick="dismissIntro()">Enter the house</button>
   </div>
 </div>
 
@@ -475,7 +569,9 @@ const ROOMS = {
   description: `
 <p>A grand piano with its lid propped open, strings exposed like the ribcage of some elegant animal. Sheet music is scattered across the floor—most of it illegible, pages torn and water-stained.</p>
 
-<p>One page remains on the music stand, intact. At the top: <em>"Composition in D, for Twenty Fingers."</em> Below, a single line of notes, and beneath each note, a number: <strong>C=3, D=4, E=5, F=6, G=7, A=1, B=2</strong>. The final measure holds a single note—a high <strong>D</strong>—circled three times in red ink. Beside it: <em>"Play the last note. Follow its number."</em></p>
+<p>But this piano has two benches. Two sets of pedals. The fallboard is wide enough for four hands. On the music stand, a single intact page reads: <em>"Composition No. 20, for Twenty Fingers."</em> The title is circled in red ink. Below it, in a different hand: <em>"The composition number is the key. Follow it."</em></p>
+
+<p>You notice the number <strong>20</strong> everywhere: etched into the piano's brass plate, written on the metronome's base, penciled into the margin of the score. Someone wanted to make sure this number wasn't missed.</p>
 
 <p>The strings hum faintly, as though the house is breathing through them.</p>
 
@@ -487,7 +583,7 @@ const ROOMS = {
     { label: "Dark stair to room 15", target: 15, flavor: "The notes echo downward" },
     { label: "Back to room 8", target: 8, flavor: "Through the clock tower" },
   ],
-  hint: "The note mapping shows D=4? No, wait—look again. Each letter of the musical scale maps to a number. The last note is D, which maps to... but you need to follow the number of the room that uses the SCORE's numbering. D in this system equals 20 (the number after the velvet curtain). Actually—D=4 in their mapping. But the answer is 20: 'twenty fingers' = two hands × ten = 20.",
+  hint: "Composition No. 20. Twenty fingers—two pianists, four hands, twenty fingers. The number is written everywhere: on the piano, the metronome, the score. The answer is 20.",
   correct: 20,
 },
 
@@ -1226,10 +1322,27 @@ function handleDigit(d) {
 }
 
 // ============================================================
+// INTRO
+// ============================================================
+function dismissIntro() {
+  const overlay = document.getElementById('intro-overlay');
+  overlay.classList.add('fade-out');
+  setTimeout(() => overlay.style.display = 'none', 800);
+}
+
+// Skip intro if returning to a saved game
+function maybeShowIntro() {
+  if (state.steps > 0) {
+    document.getElementById('intro-overlay').style.display = 'none';
+  }
+}
+
+// ============================================================
 // INIT
 // ============================================================
 loadState();
 render();
+maybeShowIntro();
 </script>
 
 </body>
